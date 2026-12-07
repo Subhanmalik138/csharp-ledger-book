@@ -1,5 +1,7 @@
 namespace LedgerBook.Core;
 
+public sealed record ReportLine(string Code, string Name, decimal Amount);
+
 public sealed record TrialBalanceRow(string Code, string Name, AccountType Type, decimal Debit, decimal Credit);
 
 public sealed record TrialBalance(DateOnly AsOf, IReadOnlyList<TrialBalanceRow> Rows, decimal TotalDebits, decimal TotalCredits)
@@ -9,15 +11,15 @@ public sealed record TrialBalance(DateOnly AsOf, IReadOnlyList<TrialBalanceRow> 
 
 public sealed record IncomeStatement(
     DateOnly From, DateOnly To,
-    IReadOnlyList<(string Code, string Name, decimal Amount)> Revenue,
-    IReadOnlyList<(string Code, string Name, decimal Amount)> Expenses,
+    IReadOnlyList<ReportLine> Revenue,
+    IReadOnlyList<ReportLine> Expenses,
     decimal TotalRevenue, decimal TotalExpenses, decimal NetIncome);
 
 public sealed record BalanceSheet(
     DateOnly AsOf,
-    IReadOnlyList<(string Code, string Name, decimal Amount)> Assets,
-    IReadOnlyList<(string Code, string Name, decimal Amount)> Liabilities,
-    IReadOnlyList<(string Code, string Name, decimal Amount)> Equity,
+    IReadOnlyList<ReportLine> Assets,
+    IReadOnlyList<ReportLine> Liabilities,
+    IReadOnlyList<ReportLine> Equity,
     decimal NetIncome,
     decimal TotalAssets, decimal TotalLiabilitiesAndEquity)
 {
@@ -123,16 +125,16 @@ public static class Reports
     }
 
     /// <summary>Sums balances of accounts of one type over a date range.</summary>
-    private static List<(string Code, string Name, decimal Amount)> SumByAccount(
+    private static List<ReportLine> SumByAccount(
         Book book, AccountType type, DateOnly? from, DateOnly? to, bool creditPositive)
     {
-        var result = new List<(string, string, decimal)>();
+        var result = new List<ReportLine>();
         foreach (var account in book.Accounts.Where(a => a.Type == type).OrderBy(a => a.Code))
         {
             var balance = BalanceInRange(book, account.Code, from, to); // debits - credits
             var amount = creditPositive ? -balance : balance;
             if (amount != 0)
-                result.Add((account.Code, account.Name, amount));
+                result.Add(new ReportLine(account.Code, account.Name, amount));
         }
         return result;
     }
