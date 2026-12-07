@@ -36,6 +36,64 @@ dotnet run --project src/LedgerBook.Cli -- report trial-balance --file books/dem
 dotnet run --project src/LedgerBook.Api -- --file books/demo.json --urls http://localhost:5000
 ```
 
+## CLI reference
+
+| Command | What it does |
+| --- | --- |
+| `init --file <book.json>` | Create a new empty book |
+| `account add --file … --code 1000 --name Cash --type Asset [--parent 1000]` | Add an account |
+| `account list --file …` | List the chart of accounts |
+| `entry add --file … --date … --desc … --line CODE:Dr:amount --line CODE:Cr:amount` | Post a balanced journal entry |
+| `entry list --file …` | List posted entries |
+| `entry reverse --file … --id <guid> --date …` | Reverse an entry (history is never edited) |
+| `report trial-balance --file … [--as-of …]` | Trial balance; exit code 3 if out of balance |
+| `report income --file … --from … --to …` | Income statement for a period |
+| `report balance-sheet --file … [--as-of …]` | Balance sheet (assets = liabilities + equity + net income) |
+| `ledger --file … --account 1000 [--from …] [--to …]` | Running ledger of one account |
+| `import --file … --csv entries.csv` | Import journal entries from CSV (see `examples/demo-entries.csv`) |
+
+## HTTP API
+
+The API serves the same book over HTTP (Kestrel, no extra dependencies).
+Start it with `--file <book.json> --urls http://localhost:5000`.
+
+| Method | Endpoint | Notes |
+| --- | --- | --- |
+| `GET` | `/` | Book summary |
+| `GET` | `/accounts` | Chart of accounts |
+| `POST` | `/accounts` | `{code, name, type, parentCode?, description?}` |
+| `GET` | `/entries[?account=1000]` | Posted entries |
+| `POST` | `/entries` | `{date, description, reference?, lines:[{accountCode, debit, credit}]}` |
+| `POST` | `/entries/{id}/reverse` | `{date, description?}` |
+| `GET` | `/reports/trial-balance[?asOf=…]` | Trial balance |
+| `GET` | `/reports/income-statement?from=…&to=…` | Income statement |
+| `GET` | `/reports/balance-sheet[?asOf=…]` | Balance sheet |
+| `GET` | `/accounts/{code}/ledger[?from=…&to=…]` | Account ledger |
+
+Invalid requests return `400` with `{"error": "..."}`.
+
+## Example
+
+```
+$ ledger report trial-balance --file books/demo.json
+Trial Balance — Demo Co as of 2026-01-31
+Code     Account                             Debit       Credit
+1000     Cash                              9000.00         0.00
+1100     Accounts Receivable               1500.00         0.00
+1500     Equipment                         2000.00         0.00
+3000     Owner's Equity                       0.00     10000.00
+4000     Sales Revenue                        0.00      3000.00
+5000     Rent Expense                       500.00         0.00
+         TOTAL                            13000.00     13000.00
+Balanced.
+```
+
+## Tests
+
+```bash
+dotnet test
+```
+
 ## Design decisions
 
 1. **Decimal money, always.** Amounts are `decimal`, rounded to two places at

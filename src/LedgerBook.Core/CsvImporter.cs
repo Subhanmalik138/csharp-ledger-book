@@ -95,7 +95,7 @@ public static class CsvImporter
     }
 
     /// <summary>Minimal RFC 4180 line splitter: quotes, doubled quotes, commas.</summary>
-    internal static string[] SplitCsvLine(string line)
+    public static string[] SplitCsvLine(string line)
     {
         var fields = new List<string>();
         var current = new System.Text.StringBuilder();
